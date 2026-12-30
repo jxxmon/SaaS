@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+  <title>셀러 작업대 · 스마트스토어 이미지</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/xlsx.full.min.js"></script>
+  <script defer src="vendor/fflate.umd.js"></script>
+  <script defer src="core.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i class="icon icon-image"></i></span>셀러 작업대</div>
+      <button type="button" class="button button-quiet" id="open-guide"><i class="icon icon-help" aria-hidden="true"></i>사용 방법</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="intro" aria-labelledby="page-title">
+      <div class="intro-copy">
+        <span class="platform"><span aria-hidden="true"></span>스마트스토어</span>
+        <h1 id="page-title">상품 이미지 일괄 준비</h1>
+        <p>상품 사진을 엑셀의 SKU와 연결하고, 등록용 이미지 ZIP을 받아보세요.</p>
+      </div>
+      <button type="button" class="button button-outline" id="load-example"><i class="icon icon-play" aria-hidden="true"></i>예제로 체험</button>
+    </section>
+
+    <div class="work-grid">
+      <section class="panel inputs" aria-labelledby="files-title">
+        <div class="section-heading">
+          <h2 id="files-title">작업 파일</h2>
+          <button type="button" class="button button-link" id="download-template"><i class="icon icon-download" aria-hidden="true"></i>SKU 양식 받기</button>
+        </div>
+        <div class="drop-grid">
+          <div class="drop-tile" id="photos-zone">
+            <button type="button" class="drop-button" id="choose-photos" aria-describedby="photos-summary">
+              <span class="file-icon file-icon-photo"><i class="icon icon-image" aria-hidden="true"></i></span>
+              <strong>상품 사진</strong>
+              <span class="file-summary" id="photos-summary">JPG, PNG, WebP · 여러 장 가능</span>
+              <span class="select-file" id="photos-action">사진 선택</span>
+            </button>
+            <input type="file" id="photos-input" accept=".jpg,.jpeg,.png,.webp" multiple hidden>
+            <button type="button" class="clear-file" id="clear-photos" aria-label="상품 사진 지우기" hidden>×</button>
+          </div>
+          <div class="drop-tile" id="workbook-zone">
+            <button type="button" class="drop-button" id="choose-workbook" aria-describedby="workbook-summary">
+              <span class="file-icon file-icon-sheet"><i class="icon icon-table" aria-hidden="true"></i></span>
+              <strong>SKU 엑셀</strong>
+              <span class="file-summary" id="workbook-summary">XLSX, XLS, CSV · 첫 행은 열 제목</span>
+              <span class="select-file" id="workbook-action">엑셀 선택</span>
+            </button>
+            <input type="file" id="workbook-input" accept=".xlsx,.xls,.csv" hidden>
+            <button type="button" class="clear-file" id="clear-workbook" aria-label="SKU 엑셀 지우기" hidden>×</button>
+          </div>
+        </div>
+        <div class="column-controls" id="column-controls" hidden>
+          <label id="sheet-control" hidden>워크시트<select id="sheet-select"></select></label>
+          <label>SKU 열<select id="sku-select"></select></label>
+          <label>사진 파일명 열<select id="photo-column-select"></select></label>
+        </div>
+        <p class="footnote" id="file-tip"><i class="icon icon-lock" aria-hidden="true"></i>파일은 이 브라우저에서만 처리됩니다.</p>
+        <p class="inline-message" id="file-error" role="alert" hidden></p>
+      </section>
+
+      <section class="panel settings" aria-labelledby="settings-title">
+        <div class="section-heading"><h2 id="settings-title">내보내기 설정</h2></div>
+        <dl class="spec-list">
+          <div><dt>이미지 규격</dt><dd>1000 × 1000 px <span class="format">JPG</span></dd></div>
+          <div><dt>파일명</dt><dd><code>SKU_01.jpg</code></dd></div>
+        </dl>
+        <fieldset>
+          <legend>이미지 배치</legend>
+          <div class="fit-options">
+            <label><input type="radio" name="fit" value="contain" checked><i class="icon icon-fit" aria-hidden="true"></i>전체 담기</label>
+            <label><input type="radio" name="fit" value="cover"><i class="icon icon-cover" aria-hidden="true"></i>정사각형 채우기</label>
+          </div>
+        </fieldset>
+        <p class="settings-tip" id="fit-tip">상품이 잘리지 않도록 흰색 여백을 넣습니다.</p>
+      </section>
+    </div>
+
+    <section class="panel results" aria-labelledby="results-title" aria-busy="false">
+      <div class="section-heading results-heading">
+        <div><h2 id="results-title">매칭 결과</h2><p id="results-caption">사진과 엑셀을 추가하면 여기에서 확인할 수 있어요.</p></div>
+        <button type="button" class="button button-primary" id="download-zip" disabled><i class="icon icon-download" aria-hidden="true"></i><span id="download-label">ZIP 다운로드</span></button>
+      </div>
+      <div class="export-status" id="export-status" hidden>
+        <progress id="export-progress" hidden></progress>
+        <p id="status-message" role="status" aria-live="polite"></p>
+      </div>
+      <div class="result-filters" id="result-filters" hidden>
+        <button type="button" class="result-filter" data-filter="all" aria-pressed="true">전체 <span id="count-all">0</span></button>
+        <button type="button" class="result-filter" data-filter="ready" aria-pressed="false">준비 완료 <span id="count-ready">0</span></button>
+        <button type="button" class="result-filter" data-filter="issue" aria-pressed="false">확인 필요 <span id="count-issue">0</span></button>
+      </div>
+      <div class="table-wrap" id="table-wrap" hidden>
+        <table>
+          <caption class="sr-only">원본 사진과 SKU 매칭 결과</caption>
+          <thead><tr><th scope="col">원본 파일</th><th scope="col">SKU</th><th scope="col">결과 파일명</th><th scope="col">상태</th></tr></thead>
+          <tbody id="result-rows"></tbody>
+        </table>
+      </div>
+      <div class="empty-state" id="empty-state"><span class="empty-icon"><i class="icon icon-image" aria-hidden="true"></i></span><p id="empty-copy">아직 매칭할 파일이 없어요</p></div>
+    </section>
+
+    <footer><span>셀러 작업대</span><a href="https://help.sell.smartstore.naver.com/faq/content.help?faqId=3378" target="_blank" rel="noopener noreferrer">스마트스토어 이미지 권장 규격 ↗</a></footer>
+  </main>
+
+  <dialog id="guide" aria-labelledby="guide-title">
+    <form method="dialog" class="dialog-content">
+      <div class="section-heading"><h2 id="guide-title">사용 방법</h2><button class="clear-file dialog-close" aria-label="닫기">×</button></div>
+      <ol>
+        <li>엑셀 첫 행에 <strong>SKU</strong> 제목을 적고 아래에 상품 코드를 입력하세요. 앞자리 0이 있는 코드는 셀을 텍스트 형식으로 저장하세요.</li>
+        <li><strong>사진 파일명</strong> 열을 넣으면 원본 파일명으로 연결합니다. 한 SKU에 여러 장이면 행을 추가하거나 셀 안에서 줄을 바꾸세요.</li>
+        <li>사진 파일명이 비어 있으면 <code>SKU.jpg</code>나 <code>SKU_뒷면.png</code>처럼 SKU가 앞에 붙은 이름을 사용하세요.</li>
+        <li>매칭 결과와 이미지 배치를 확인하고 ZIP을 받으세요. 확인이 필요한 항목은 ZIP에서 제외됩니다.</li>
+      </ol>
+      <button class="button button-primary">확인</button>
+    </form>
+  </dialog>
+
+  <dialog id="photo-preview" aria-labelledby="preview-title">
+    <form method="dialog" class="dialog-content preview-content">
+      <div class="section-heading"><h2 id="preview-title">이미지 미리보기</h2><button class="clear-file dialog-close" aria-label="닫기">×</button></div>
+      <img id="preview-image" alt="">
+      <p id="preview-caption"></p>
+    </form>
+  </dialog>
+</body>
+</html>
