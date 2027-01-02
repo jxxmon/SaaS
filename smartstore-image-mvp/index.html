@@ -6,12 +6,12 @@
   <meta name="color-scheme" content="light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
   <title>셀러 작업대 · 스마트스토어 이미지</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script defer src="vendor/xlsx.full.min.js"></script>
   <script defer src="vendor/fflate.umd.js"></script>
   <script defer src="core.js"></script>
   <script defer src="demo.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -88,7 +88,8 @@
     <section class="panel results" aria-labelledby="results-title" aria-busy="false">
       <div class="section-heading results-heading">
         <div><h2 id="results-title">매칭 결과</h2><p id="results-caption">사진과 엑셀을 추가하면 여기에서 확인할 수 있어요.</p></div>
-        <button type="button" class="button button-primary" id="download-zip" disabled><i class="icon icon-download" aria-hidden="true"></i><span id="download-label">ZIP 다운로드</span></button>
+        <button type="button" class="button button-primary" id="prepare-zip" disabled><i class="icon icon-download" aria-hidden="true"></i><span id="prepare-label">ZIP 만들기</span></button>
+        <a class="button button-primary" id="download-zip" download hidden><i class="icon icon-download" aria-hidden="true"></i><span id="download-label">ZIP 다운로드</span></a>
       </div>
       <div class="export-status" id="export-status" hidden>
         <progress id="export-progress" hidden></progress>
@@ -119,7 +120,7 @@
         <li>엑셀 첫 행에 <strong>SKU</strong> 제목을 적고 아래에 상품 코드를 입력하세요. 앞자리 0이 있는 코드는 셀을 텍스트 형식으로 저장하세요.</li>
         <li><strong>사진 파일명</strong> 열을 넣으면 원본 파일명으로 연결합니다. 한 SKU에 여러 장이면 행을 추가하거나 셀 안에서 줄을 바꾸세요.</li>
         <li>사진 파일명이 비어 있으면 <code>SKU.jpg</code>나 <code>SKU_뒷면.png</code>처럼 SKU가 앞에 붙은 이름을 사용하세요.</li>
-        <li>매칭 결과와 이미지 배치를 확인하고 ZIP을 받으세요. 확인이 필요한 항목은 ZIP에서 제외됩니다.</li>
+        <li>매칭 결과와 이미지 배치를 확인하고 <strong>ZIP 만들기</strong>를 누르세요. 준비가 끝나면 <strong>ZIP 다운로드</strong>로 저장하세요. 확인이 필요한 항목은 ZIP에서 제외됩니다.</li>
       </ol>
       <button class="button button-primary">확인</button>
     </form>

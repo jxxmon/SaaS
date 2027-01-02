@@ -35,7 +35,7 @@ h1, h2, p { margin: 0; }
 h1 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.15; font-weight: 800; letter-spacing: -.058em; }
 .intro p { color: var(--muted); font-size: 15px; line-height: 1.7; margin-top: 10px; word-break: keep-all; }
 
-.button { border: 1px solid transparent; border-radius: 8px; min-height: 40px; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-size: 13px; font-weight: 690; white-space: nowrap; transition: background .15s, border-color .15s; }
+.button { border: 1px solid transparent; border-radius: 8px; min-height: 40px; padding: 8px 14px; display: inline-flex; align-items: center; justify-content: center; gap: 9px; font-size: 13px; font-weight: 690; white-space: nowrap; text-decoration: none; transition: background .15s, border-color .15s; }
 .button-quiet { background: transparent; color: #e9eef9; padding-inline: 10px; }
 .button-quiet:hover { background: #253552; }
 .button-outline { background: white; border-color: #cfd8e7; color: #273955; align-self: flex-end; }

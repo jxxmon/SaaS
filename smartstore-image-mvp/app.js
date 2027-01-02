@@ -5,7 +5,7 @@
   const byId = (id) => document.getElementById(id);
   const state = {
     photos: [], workbook: null, workbookName: '', sheet: null, plan: null,
-    thumbnails: new Map(), filter: 'all', busy: false,
+    thumbnails: new Map(), filter: 'all', busy: false, downloadUrl: null,
   };
   const template = '\uFEFFSKU,사진 파일명\r\nCUP-001,mug-blue.jpg\r\nBAG-002,BAG-002_front.jpg\r\n';
   const busyControls = [
@@ -40,8 +40,20 @@
     busyControls.forEach((element) => { element.disabled = busy; });
     document.querySelector('.results').setAttribute('aria-busy', String(busy));
     const ready = state.plan?.ready.length ?? 0;
-    byId('download-zip').disabled = busy || !ready;
-    byId('download-label').textContent = busy && !byId('export-progress').hidden ? 'ZIP 준비 중…' : (ready ? `ZIP 다운로드 (${ready}장)` : 'ZIP 다운로드');
+    const prepareButton = byId('prepare-zip');
+    prepareButton.hidden = Boolean(state.downloadUrl);
+    prepareButton.disabled = busy || !ready;
+    byId('download-zip').hidden = !state.downloadUrl;
+    byId('prepare-label').textContent = busy && !byId('export-progress').hidden ? 'ZIP 준비 중…' : (ready ? `ZIP 만들기 (${ready}장)` : 'ZIP 만들기');
+  }
+
+  function clearDownload() {
+    if (!state.downloadUrl) return;
+    const link = byId('download-zip');
+    link.hidden = true;
+    link.removeAttribute('href');
+    URL.revokeObjectURL(state.downloadUrl);
+    state.downloadUrl = null;
   }
 
   function currentFit() {
@@ -139,6 +151,7 @@
     const photo = Number(byId('photo-column-select').value || -1);
     state.plan = null;
     state.filter = 'all';
+    clearDownload();
     showStatus();
 
     if (state.sheet && state.photos.length && sku >= 0 && sku !== photo) {
@@ -239,13 +252,15 @@
     setBusy(state.busy);
   }
 
-  async function downloadZip() {
+  async function prepareZip() {
     if (state.busy || !state.plan?.ready.length) return;
     const plan = state.plan;
     const fit = currentFit();
     const failures = [];
     const entries = Object.create(null);
     const progress = byId('export-progress');
+    const downloadLink = byId('download-zip');
+    const focusDownload = document.activeElement === byId('prepare-zip');
     progress.hidden = false;
     progress.max = plan.ready.length;
     progress.value = 0;
@@ -276,13 +291,18 @@
 
       const zip = fflate.zipSync(entries, { level: 0 });
       const date = new Intl.DateTimeFormat('sv-SE').format(new Date());
-      saveFile(new Blob([zip], { type: 'application/zip' }), `smartstore-images-${date}.zip`);
-      showStatus(`${count}장 다운로드를 시작했어요.${failures.length ? ` 변환에 실패한 ${failures.length}장은 제외했습니다.` : ''}`);
+      // Keep the link available so saving starts from a fresh user click after conversion.
+      state.downloadUrl = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+      downloadLink.href = state.downloadUrl;
+      downloadLink.download = `smartstore-images-${date}.zip`;
+      byId('download-label').textContent = `ZIP 다운로드 (${count}장)`;
+      showStatus(`${count}장 ZIP을 만들었어요. ZIP 다운로드를 눌러 저장하세요.${failures.length ? ` 변환에 실패한 ${failures.length}장은 제외했습니다.` : ''}`);
     } catch {
       showStatus('ZIP을 만들 수 없습니다. 사진을 나누어 다시 시도해 주세요.', true);
     } finally {
       progress.hidden = true;
       setBusy(false);
+      if (focusDownload && state.downloadUrl) downloadLink.focus();
     }
   }
 
@@ -336,11 +356,13 @@
   byId('photo-column-select').addEventListener('change', rebuildPlan);
   byId('open-guide').addEventListener('click', () => byId('guide').showModal());
   byId('download-template').addEventListener('click', () => saveFile(new Blob([template], { type: 'text/csv;charset=utf-8' }), 'smartstore-sku-template.csv'));
-  byId('download-zip').addEventListener('click', downloadZip);
+  byId('prepare-zip').addEventListener('click', prepareZip);
   document.querySelectorAll('input[name="fit"]').forEach((input) => {
     input.addEventListener('change', () => {
       byId('fit-tip').textContent = currentFit() === 'contain' ? '상품이 잘리지 않도록 흰색 여백을 넣습니다.' : '가운데를 기준으로 잘라 정사각형을 채웁니다.';
+      clearDownload();
       showStatus();
+      setBusy(state.busy);
     });
   });
   document.querySelectorAll('.result-filter').forEach((button) => {
